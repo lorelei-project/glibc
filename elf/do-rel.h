@@ -151,6 +151,15 @@ elf_dynamic_do_Rel (struct link_map *map, struct r_scope_elem *scope[],
 		  if (sym != NULL)
 		    _dl_audit_symbind (map, NULL, sym, r_addr_arg, sym_map);
 		}
+
+		if (ELFW(R_TYPE) (r->r_info) == ELF_MACHINE_GLOB_DAT)
+		{
+			struct link_map *sym_map
+				= RESOLVE_MAP (map, scope, &sym, rversion,
+					ELF_MACHINE_GLOB_DAT);
+			if (sym != NULL)
+				_dl_audit_symbind_lorelei (map, sym, r_addr_arg, sym_map);
+		}
 #endif
 	    }
 
@@ -197,6 +206,16 @@ elf_dynamic_do_Rel (struct link_map *map, struct r_scope_elem *scope[],
 				   ELF_MACHINE_JMP_SLOT);
 		  if (sym != NULL)
 		    _dl_audit_symbind (map, NULL , sym,r_addr_arg, sym_map);
+		}
+
+		if (ELFW(R_TYPE) (r->r_info) == ELF_MACHINE_GLOB_DAT)
+		{
+			struct link_map *sym_map
+				= RESOLVE_MAP (map, scope, &sym,
+					(struct r_found_version *) NULL,
+					ELF_MACHINE_GLOB_DAT);
+			if (sym != NULL)
+				_dl_audit_symbind_lorelei (map, sym, r_addr_arg, sym_map);
 		}
 # endif
 	    }

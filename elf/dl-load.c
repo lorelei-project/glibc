@@ -1376,6 +1376,55 @@ cannot enable executable stack as shared object requires");
 	break;
       }
 
+	// =====================================================================
+
+    // Find my section
+#ifdef SHARED
+    char *lorelei_section_content = NULL;
+    do {
+      // Read sections
+      const ElfW(Shdr) *shdr;
+      const ElfW(Shdr) *sh;
+      char *shstrtab;
+      size_t maplength2;
+      char *name;
+
+      maplength2 = header->e_shnum * sizeof (ElfW(Shdr));
+      shdr = alloca (maplength2);
+      if ((size_t) __pread64_nocancel (fd, (void *) shdr, maplength2, header->e_shoff) != maplength2)
+      {
+        break;
+      }
+
+      // Read string table
+      sh = &shdr[header->e_shstrndx];
+      shstrtab = alloca(sh->sh_size);
+      if ((size_t) __pread64_nocancel (fd, (void *) shstrtab, sh->sh_size, sh->sh_offset) != sh->sh_size)
+      {
+        break;
+      }
+
+      for (sh = shdr; sh < shdr + header->e_shnum; ++sh) {
+          if (strcmp(&shstrtab[sh->sh_name], ".lorelei_host") == 0) {
+              goto found_lorelei;
+          }
+      }
+
+      break;
+
+    found_lorelei:
+      name = alloca(sh->sh_size + 1);
+      name[sh->sh_size] = '\0';
+      if ((size_t) __pread64_nocancel (fd, (void *) name, sh->sh_size, sh->sh_offset) != sh->sh_size)
+      {
+        break;
+      }
+      lorelei_section_content = name;
+    } while (0);
+#endif
+    
+  // =====================================================================
+
   /* We are done mapping in the file.  We no longer need the descriptor.  */
   if (__glibc_unlikely (__close_nocancel (fd) != 0))
     {
@@ -1507,8 +1556,10 @@ cannot enable executable stack as shared object requires");
 
 #ifdef SHARED
   /* Auditing checkpoint: we have a new object.  */
-  if (!GL(dl_ns)[l->l_ns]._ns_loaded->l_auditing)
+  if (!GL(dl_ns)[l->l_ns]._ns_loaded->l_auditing) {
     _dl_audit_objopen (l, nsid);
+	  _dl_audit_objopen_lorelei (l, nsid, lorelei_section_content);
+  }
 #endif
 
   return l;
